@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"pocon041.github.io","root":"/","scheme":"Gemini","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.xml"};
+  </script>
+
+  <meta name="description" content="论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection 基于不确定性的方法错误地将高不确定性与OOD混淆，而基于特征的方法则错误地将特征空间的远距离与OOD混淆。这些方法在OOD检测中存在不可约的误差  前置知识Position Paper">
+<meta property="og:type" content="article">
+<meta property="og:title" content="论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection">
+<meta property="og:url" content="https://pocon041.github.io/2026/08/31/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB-OOD/index.html">
+<meta property="og:site_name" content="Pocon">
+<meta property="og:description" content="论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection 基于不确定性的方法错误地将高不确定性与OOD混淆，而基于特征的方法则错误地将特征空间的远距离与OOD混淆。这些方法在OOD检测中存在不可约的误差  前置知识Position Paper">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-08-31T08:56:13.000Z">
+<meta property="article:modified_time" content="2026-08-31T08:56:13.000Z">
+<meta property="article:author" content="Pocon">
+<meta property="article:tag" content="深度学习">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://pocon041.github.io/2026/08/31/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB-OOD/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection | Pocon</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
+
+<body class=" post-shell" itemscope itemtype="http://schema.org/WebPage">
+  <div class="container">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">Pocon</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+        <li class="menu-item menu-item-blog">
+
+    <a href="/blog/" rel="section"><i class="fa fa-pencil-alt fa-fw"></i>Blog</a>
+
+  </li>
+        <li class="menu-item menu-item-projects">
+
+    <a href="/#projects" rel="section"><i class="fa fa-code fa-fw"></i>Projects</a>
+
+  </li>
+        <li class="menu-item menu-item-music">
+
+    <a href="/music/" rel="section"><i class="fa fa-music fa-fw"></i>Music</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+  <nav class="post-topbar" data-site-topbar aria-label="Post navigation">
+  <a class="post-brand" href="/">Pocon</a>
+  <div class="site-topbar-links">
+    <a href="/about/">About</a>
+    <a href="/blog/">Blog</a>
+    <a href="/archives/">Archive</a>
+    <details class="site-topbar-more">
+      <summary>More <i class="fa fa-chevron-down" aria-hidden="true"></i></summary>
+      <div>
+        <a href="/categories/">Categories</a>
+        <a href="/tags/">Tags</a>
+        <a href="/gallery/">Gallery</a>
+        <a href="/music/">Music</a>
+      </div>
+    </details>
+  </div>
+</nav>
+
+      <details class="post-mobile-toc" data-mobile-toc>
+        <summary><i class="fa fa-list-ul" aria-hidden="true"></i> 文章目录 <i class="fa fa-chevron-down" aria-hidden="true"></i></summary>
+        <nav aria-label="文章目录"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E8%AE%BA%E6%96%87%E7%AC%94%E8%AE%B0%EF%BC%9APosition-Supervised-Classi%EF%AC%81ers-Answer-the-Wrong-Questions-for-OOD-Detection"><span class="nav-text">论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86"><span class="nav-text">前置知识</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#Position-Paper"><span class="nav-text">Position Paper</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#OOD%E6%A3%80%E6%B5%8B"><span class="nav-text">OOD检测</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%9B%91%E7%9D%A3%E5%BC%8F%E6%A3%80%E6%B5%8B%E6%96%B9%E6%B3%95"><span class="nav-text">监督式检测方法</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9F%BA%E4%BA%8E%E7%89%B9%E5%BE%81%E7%9A%84%E6%96%B9%E6%B3%95"><span class="nav-text">基于特征的方法</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9F%BA%E4%BA%8ELogits%E7%9A%84%E6%96%B9%E6%B3%95"><span class="nav-text">基于Logits的方法</span></a></li></ol></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9"><span class="nav-text">论点</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9%E4%B8%80%EF%BC%9A%E7%9B%91%E7%9D%A3%E5%BC%8F%E6%A3%80%E6%B5%8B%E6%96%B9%E6%B3%95%E4%B8%AD%EF%BC%8C%E5%9F%BA%E4%BA%8E%E7%89%B9%E5%BE%81%E7%9A%84%E6%96%B9%E6%B3%95%E5%AD%98%E5%9C%A8%E6%A0%B9%E6%9C%AC%E6%80%A7%E7%9A%84%E5%A4%B1%E6%95%88"><span class="nav-text">论点一：监督式检测方法中，基于特征的方法存在根本性的失效</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%AD%A6%E5%88%B0%E7%9A%84%E7%89%B9%E5%BE%81%E4%B8%8D%E8%83%BD%E5%85%85%E5%88%86%E5%8C%BA%E5%88%86-OOD%EF%BC%88%E5%88%86%E5%B8%83%E5%A4%96%EF%BC%89%E5%92%8C-ID%EF%BC%88%E5%88%86%E5%B8%83%E5%86%85%EF%BC%89%E8%BE%93%E5%85%A5"><span class="nav-text">学到的特征不能充分区分 OOD（分布外）和 ID（分布内）输入</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E6%9C%80%E4%BC%98%E8%B7%9D%E7%A6%BB%E5%BA%A6%E9%87%8F%E5%8F%96%E5%86%B3%E4%BA%8EOOD%E6%95%B0%E6%8D%AE%E3%80%82"><span class="nav-text">最优距离度量取决于OOD数据。</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9%E4%BA%8C%EF%BC%9A%E5%9F%BA%E4%BA%8ELogits%E7%9A%84%E6%96%B9%E6%B3%95%E4%B9%9F%E5%A4%B1%E6%95%88"><span class="nav-text">论点二：基于Logits的方法也失效</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9C%A8-OOD-%E5%92%8C-ID-%E7%89%B9%E5%BE%81%E9%87%8D%E5%8F%A0%E7%9A%84%E5%9C%BA%E6%99%AF%E4%B8%8B%EF%BC%8C%E5%9F%BA%E4%BA%8E-Logit-%E7%9A%84%E6%96%B9%E6%B3%95%E5%90%8C%E6%A0%B7%E4%BC%9A%E5%9B%A0%E6%97%A0%E6%B3%95%E6%A3%80%E6%B5%8B%E5%88%B0-OOD-%E8%BE%93%E5%85%A5%E8%80%8C%E5%A4%B1%E6%95%88"><span class="nav-text">在 OOD 和 ID 特征重叠的场景下，基于 Logit 的方法同样会因无法检测到 OOD 输入而失效</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9F%BA%E4%BA%8E-Logit-%E7%9A%84%E6%96%B9%E6%B3%95%E5%87%AD%E7%BB%8F%E9%AA%8C%E5%81%87%E8%AE%BE%E8%BE%83%E9%AB%98%E7%9A%84%E6%A0%87%E7%AD%BE%E4%B8%8D%E7%A1%AE%E5%AE%9A%E6%80%A7%E7%AD%89%E5%90%8C%E4%BA%8E%E8%BE%83%E9%AB%98%E7%9A%84-OOD-%E4%B8%8D%E7%A1%AE%E5%AE%9A%E6%80%A7%EF%BC%8C%E4%BD%86%E8%BF%99%E4%B8%A4%E8%80%85%E6%9C%AC%E8%B4%A8%E4%B8%8A%E6%98%AF%E4%B8%8D%E5%90%8C%E7%9A%84%E9%87%8F%E3%80%82"><span class="nav-text">基于 Logit 的方法凭经验假设较高的标签不确定性等同于较高的 OOD 不确定性，但这两者本质上是不同的量。</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9x%EF%BC%9A%E6%97%A0%E7%9B%91%E7%9D%A3%E6%96%B9%E6%B3%95%EF%BC%8C%E5%A6%82%E7%94%9F%E6%88%90%E6%A8%A1%E5%9E%8B%E6%88%96%E5%AF%86%E5%BA%A6%E4%BC%B0%E8%AE%A1%EF%BC%8C%E4%B9%9F%E5%AD%98%E5%9C%A8%E6%A0%B9%E6%9C%AC%E6%80%A7%E7%9A%84%E5%B1%80%E9%99%90%E6%80%A7"><span class="nav-text">论点x：无监督方法，如生成模型或密度估计，也存在根本性的局限性</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E6%9B%B4%E5%A5%BD%E7%9A%84%E7%94%9F%E6%88%90%E6%A8%A1%E5%9E%8B%E5%B9%B6%E4%B8%8D%E6%80%BB%E6%98%AF%E6%9B%B4%E5%A5%BD%E7%9A%84OOD%E6%A3%80%E6%B5%8B%E5%99%A8%E3%80%82"><span class="nav-text">更好的生成模型并不总是更好的OOD检测器。</span></a></li></ol></li></ol></li></ol></li></ol></li></ol></nav>
+      </details>
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block has-post-cover" style="--post-cover-image: url('/images/post-covers/133825160_p0_master1200.jpg'); --post-cover-overlay: linear-gradient(90deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.74) 52%, rgba(255, 255, 255, 0.58) 100%); --post-cover-position: center; --post-cover-size: cover; --post-cover-repeat: no-repeat; --post-cover-blend-mode: normal" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://pocon041.github.io/2026/08/31/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB-OOD/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="Pocon">
+      <meta itemprop="description" content="Pocon's personal blog about Computer Vision, CTF, Multimedia Forensics, Web Security, Pwn and Machine Learning.">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Pocon">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-08-31 16:56:13" itemprop="dateCreated datePublished" datetime="2026-08-31T16:56:13+08:00">2026-08-31</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/" itemprop="url" rel="index"><span itemprop="name">深度学习</span></a>
+                </span>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <h1 id="论文笔记：Position-Supervised-Classiﬁers-Answer-the-Wrong-Questions-for-OOD-Detection"><a href="#论文笔记：Position-Supervised-Classiﬁers-Answer-the-Wrong-Questions-for-OOD-Detection" class="headerlink" title="论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection"></a>论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection</h1><blockquote>
+<p><strong>基于不确定性的方法错误地将高不确定性与OOD混淆，而基于特征的方法则错误地将特征空间的远距离与OOD混淆。这些方法在OOD检测中存在不可约的误差</strong></p>
+</blockquote>
+<h2 id="前置知识"><a href="#前置知识" class="headerlink" title="前置知识"></a>前置知识</h2><h4 id="Position-Paper"><a href="#Position-Paper" class="headerlink" title="Position Paper"></a>Position Paper</h4><p>指的是针对某个有争议的议题，阐明作者或特定实体核心观点与主张的论述性文章。主要目的是通过事实依据和逻辑论证，说服读者或对手相信其立场的合理性舆论</p>
+<h4 id="OOD检测"><a href="#OOD检测" class="headerlink" title="OOD检测"></a>OOD检测</h4><p>OOD检测任务即识别来自不同分布的点。通常，我们分类为协变量偏移（Convariate Shift）和语义偏移（Semantic Shift）。顾名思义，前者是保留标签的，后者是标签不同的。</p>
+<h4 id="监督式检测方法"><a href="#监督式检测方法" class="headerlink" title="监督式检测方法"></a>监督式检测方法</h4><p>监督模型将训练数据映射成类别logits。利用这个模型我们设计一个评分函数，并且将分数与阈值进行比较。模型进而可以拆分成两部分：一部分是输入到倒数第二层的特征提取器，另一部分是输出logits的分类层。那么也就是说这里存在两个信号：特征和logits</p>
+<h5 id="基于特征的方法"><a href="#基于特征的方法" class="headerlink" title="基于特征的方法"></a>基于特征的方法</h5><p>根据特征计算OOD分数。例如马氏距离等等。通常使用距离度量来衡量此时输入的特征与训练输入的特征的接近程度，回答该输入是否会导致特征远离训练期间看到的特征。</p>
+<h5 id="基于Logits的方法"><a href="#基于Logits的方法" class="headerlink" title="基于Logits的方法"></a>基于Logits的方法</h5><p>直接利用已训练的监督模型的logits。包括直接softmax，也有使用能量分数，熵等等。它假设较高的标签不确定性等同与较高的OOD不确定性</p>
+<h2 id="论点"><a href="#论点" class="headerlink" title="论点"></a>论点</h2><h4 id="论点一：监督式检测方法中，基于特征的方法存在根本性的失效"><a href="#论点一：监督式检测方法中，基于特征的方法存在根本性的失效" class="headerlink" title="论点一：监督式检测方法中，基于特征的方法存在根本性的失效"></a>论点一：监督式检测方法中，基于特征的方法存在根本性的失效</h4><ol>
+<li><h5 id="学到的特征不能充分区分-OOD（分布外）和-ID（分布内）输入"><a href="#学到的特征不能充分区分-OOD（分布外）和-ID（分布内）输入" class="headerlink" title="学到的特征不能充分区分 OOD（分布外）和 ID（分布内）输入"></a>学到的特征不能充分区分 OOD（分布外）和 ID（分布内）输入</h5><ul>
+<li>OOD特征可能与ID特征无法区分。</li>
+<li>无关特征会损害性能且无法被完全识别。即使模型已经学习到能够捕捉ID和OOD数据之间差异的特征，也很难将相关的区分性特征方向与无关方向分离开来</li>
+</ul>
+</li>
+<li><h5 id="最优距离度量取决于OOD数据。"><a href="#最优距离度量取决于OOD数据。" class="headerlink" title="最优距离度量取决于OOD数据。"></a>最优距离度量取决于OOD数据。</h5></li>
+</ol>
+<h4 id="论点二：基于Logits的方法也失效"><a href="#论点二：基于Logits的方法也失效" class="headerlink" title="论点二：基于Logits的方法也失效"></a>论点二：基于Logits的方法也失效</h4><ol>
+<li><h5 id="在-OOD-和-ID-特征重叠的场景下，基于-Logit-的方法同样会因无法检测到-OOD-输入而失效"><a href="#在-OOD-和-ID-特征重叠的场景下，基于-Logit-的方法同样会因无法检测到-OOD-输入而失效" class="headerlink" title="在 OOD 和 ID 特征重叠的场景下，基于 Logit 的方法同样会因无法检测到 OOD 输入而失效"></a>在 OOD 和 ID 特征重叠的场景下，基于 Logit 的方法同样会因无法检测到 OOD 输入而失效</h5><ul>
+<li>Logits是倒数第二层特征的函数</li>
+</ul>
+</li>
+<li><h5 id="基于-Logit-的方法凭经验假设较高的标签不确定性等同于较高的-OOD-不确定性，但这两者本质上是不同的量。"><a href="#基于-Logit-的方法凭经验假设较高的标签不确定性等同于较高的-OOD-不确定性，但这两者本质上是不同的量。" class="headerlink" title="基于 Logit 的方法凭经验假设较高的标签不确定性等同于较高的 OOD 不确定性，但这两者本质上是不同的量。"></a>基于 Logit 的方法凭经验假设较高的标签不确定性等同于较高的 OOD 不确定性，但这两者本质上是不同的量。</h5><ul>
+<li>实验证明，ID样本也可能具有高不确定性；OOD样本也可能具有低不确定性</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p>中间我想跳过</p>
+</blockquote>
+<h4 id="论点x：无监督方法，如生成模型或密度估计，也存在根本性的局限性"><a href="#论点x：无监督方法，如生成模型或密度估计，也存在根本性的局限性" class="headerlink" title="论点x：无监督方法，如生成模型或密度估计，也存在根本性的局限性"></a>论点x：无监督方法，如生成模型或密度估计，也存在根本性的局限性</h4><ol>
+<li><h5 id="更好的生成模型并不总是更好的OOD检测器。"><a href="#更好的生成模型并不总是更好的OOD检测器。" class="headerlink" title="更好的生成模型并不总是更好的OOD检测器。"></a>更好的生成模型并不总是更好的OOD检测器。</h5></li>
+</ol>
+<blockquote>
+<p>TODO</p>
+</blockquote>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/" rel="tag"># 深度学习</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/08/28/SReC/" rel="prev" title="论文笔记：Lossless Image Compression through Super-Resolution">
+      <i class="fa fa-chevron-left"></i> 论文笔记：Lossless Image Compression through Super-Resolution
+    </a></div>
+      <div class="post-nav-item">
+    <a href="/2026/11/02/COD%E4%B8%8Einpainting%E7%AF%A1%E6%94%B9%E5%AE%9A%E4%BD%8D/" rel="next" title="伪装目标检测与inpainting篡改定位">
+      伪装目标检测与inpainting篡改定位 <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.post-shell .post-body p').forEach(paragraph => {
+        if (paragraph.textContent.trim().toLowerCase() === '[toc]') {
+          paragraph.remove();
+        }
+      });
+
+      const copyText = async text => {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const result = document.execCommand('copy');
+        textarea.remove();
+        return result;
+      };
+
+      document.querySelectorAll('.post-shell .post-body figure.highlight, .post-shell .post-body > pre:not(.mermaid)').forEach(block => {
+        if (block.querySelector('.post-code-copy')) return;
+        block.classList.add('post-code-copyable');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'post-code-copy';
+        button.textContent = 'Copy';
+        button.addEventListener('click', async () => {
+          const codeElement = block.matches('figure.highlight') ? block.querySelector('.code') : block;
+          const code = (codeElement ? codeElement.innerText : '').replace(/\n$/, '');
+          try {
+            await copyText(code);
+            button.textContent = 'Copied';
+            window.setTimeout(() => {
+              button.textContent = 'Copy';
+            }, 1200);
+          } catch (error) {
+            button.textContent = 'Failed';
+            window.setTimeout(() => {
+              button.textContent = 'Copy';
+            }, 1200);
+          }
+        });
+        block.appendChild(button);
+      });
+
+      const viewer = document.createElement('div');
+      viewer.className = 'post-image-viewer';
+      viewer.innerHTML = '<button type="button" class="post-image-viewer-close">Close</button><img alt="">';
+      document.body.appendChild(viewer);
+      const viewerImage = viewer.querySelector('img');
+      const viewerState = {
+        scale: 1,
+        x: 0,
+        y: 0,
+        minScale: 1,
+        maxScale: 6,
+        isDragging: false,
+        isPinching: false,
+        startX: 0,
+        startY: 0,
+        originX: 0,
+        originY: 0,
+        touchDistance: 0,
+        touchScale: 1,
+        touchCenterX: 0,
+        touchCenterY: 0
+      };
+      const clampViewerScale = scale => Math.min(viewerState.maxScale, Math.max(viewerState.minScale, scale));
+      const applyViewerTransform = () => {
+        viewerImage.style.setProperty('--viewer-scale', viewerState.scale);
+        viewerImage.style.setProperty('--viewer-x', `${viewerState.x}px`);
+        viewerImage.style.setProperty('--viewer-y', `${viewerState.y}px`);
+      };
+      const resetViewerState = () => {
+        viewerState.scale = 1;
+        viewerState.x = 0;
+        viewerState.y = 0;
+        viewerState.isDragging = false;
+        viewerState.isPinching = false;
+        viewerState.touchDistance = 0;
+        viewerState.touchScale = 1;
+        viewerState.touchCenterX = 0;
+        viewerState.touchCenterY = 0;
+        viewer.classList.remove('is-dragging');
+        applyViewerTransform();
+      };
+      const zoomViewerAt = (clientX, clientY, nextScale) => {
+        const oldScale = viewerState.scale;
+        const scale = clampViewerScale(nextScale);
+        if (scale === oldScale) return;
+
+        const rect = viewerImage.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const ratio = scale / oldScale;
+        viewerState.x -= (clientX - centerX) * (ratio - 1);
+        viewerState.y -= (clientY - centerY) * (ratio - 1);
+        viewerState.scale = scale;
+
+        if (viewerState.scale === 1) {
+          viewerState.x = 0;
+          viewerState.y = 0;
+        }
+        applyViewerTransform();
+      };
+      const closeViewer = () => {
+        viewer.classList.remove('is-active', 'is-dragging');
+        document.documentElement.classList.remove('post-image-viewer-open');
+        resetViewerState();
+      };
+      const openViewer = image => {
+        resetViewerState();
+        viewerImage.src = image.currentSrc || image.src;
+        viewerImage.alt = image.alt || '';
+        viewer.classList.add('is-active');
+        document.documentElement.classList.add('post-image-viewer-open');
+      };
+      const touchDistance = touches => Math.hypot(
+        touches[0].clientX - touches[1].clientX,
+        touches[0].clientY - touches[1].clientY
+      );
+      const touchCenter = touches => ({
+        x: (touches[0].clientX + touches[1].clientX) / 2,
+        y: (touches[0].clientY + touches[1].clientY) / 2
+      });
+
+      document.querySelectorAll('.post-shell .post-body img').forEach(image => {
+        image.tabIndex = 0;
+        image.addEventListener('click', event => {
+          event.preventDefault();
+          openViewer(image);
+        });
+        image.addEventListener('keydown', event => {
+          if (event.key === 'Enter') {
+            image.click();
+          }
+        });
+      });
+
+      viewer.addEventListener('wheel', event => {
+        if (!viewer.classList.contains('is-active')) return;
+        event.preventDefault();
+        const factor = event.deltaY < 0 ? 1.14 : 0.88;
+        zoomViewerAt(event.clientX, event.clientY, viewerState.scale * factor);
+      }, { passive: false });
+
+      viewerImage.addEventListener('dblclick', event => {
+        event.preventDefault();
+        resetViewerState();
+      });
+
+      viewerImage.addEventListener('pointerdown', event => {
+        if (!viewer.classList.contains('is-active') || event.button > 0 || viewerState.isPinching) return;
+        if (event.pointerType === 'touch' && event.isPrimary === false) return;
+        event.preventDefault();
+        viewerState.isDragging = true;
+        viewerState.startX = event.clientX;
+        viewerState.startY = event.clientY;
+        viewerState.originX = viewerState.x;
+        viewerState.originY = viewerState.y;
+        viewer.classList.add('is-dragging');
+        viewerImage.setPointerCapture(event.pointerId);
+      });
+
+      viewerImage.addEventListener('pointermove', event => {
+        if (!viewerState.isDragging || viewerState.isPinching) return;
+        viewerState.x = viewerState.originX + event.clientX - viewerState.startX;
+        viewerState.y = viewerState.originY + event.clientY - viewerState.startY;
+        applyViewerTransform();
+      });
+
+      const stopViewerDrag = event => {
+        if (!viewerState.isDragging) return;
+        viewerState.isDragging = false;
+        viewer.classList.remove('is-dragging');
+        if (event && viewerImage.hasPointerCapture(event.pointerId)) {
+          viewerImage.releasePointerCapture(event.pointerId);
+        }
+      };
+      viewerImage.addEventListener('pointerup', stopViewerDrag);
+      viewerImage.addEventListener('pointercancel', stopViewerDrag);
+
+      viewerImage.addEventListener('touchstart', event => {
+        if (event.touches.length !== 2) return;
+        event.preventDefault();
+        const center = touchCenter(event.touches);
+        viewerState.isPinching = true;
+        viewerState.isDragging = false;
+        viewerState.touchDistance = touchDistance(event.touches);
+        viewerState.touchScale = viewerState.scale;
+        viewerState.touchCenterX = center.x;
+        viewerState.touchCenterY = center.y;
+        viewer.classList.remove('is-dragging');
+      }, { passive: false });
+
+      viewerImage.addEventListener('touchmove', event => {
+        if (event.touches.length !== 2 || !viewerState.touchDistance) return;
+        event.preventDefault();
+        const center = touchCenter(event.touches);
+        viewerState.x += center.x - viewerState.touchCenterX;
+        viewerState.y += center.y - viewerState.touchCenterY;
+        viewerState.touchCenterX = center.x;
+        viewerState.touchCenterY = center.y;
+        applyViewerTransform();
+        const nextScale = viewerState.touchScale * (touchDistance(event.touches) / viewerState.touchDistance);
+        zoomViewerAt(center.x, center.y, nextScale);
+      }, { passive: false });
+
+      viewerImage.addEventListener('touchend', () => {
+        viewerState.isPinching = false;
+        viewerState.touchDistance = 0;
+        viewerState.touchScale = viewerState.scale;
+        viewerState.touchCenterX = 0;
+        viewerState.touchCenterY = 0;
+      });
+
+      viewerImage.addEventListener('touchcancel', () => {
+        viewerState.isPinching = false;
+        viewerState.touchDistance = 0;
+        viewerState.touchScale = viewerState.scale;
+        viewerState.touchCenterX = 0;
+        viewerState.touchCenterY = 0;
+      });
+
+      viewer.addEventListener('click', event => {
+        if (event.target === viewer || event.target.classList.contains('post-image-viewer-close')) {
+          closeViewer();
+        }
+      });
+      window.addEventListener('keyup', event => {
+        if (event.key === 'Escape') {
+          closeViewer();
+        }
+      });
+    });
+  </script>
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+      <aside class="sidebar post-contents">
+        <nav class="sidebar-inner" aria-labelledby="post-contents-title">
+          <h2 id="post-contents-title"><i class="fa fa-list-ul" aria-hidden="true"></i> 文章目录</h2>
+          <div class="post-toc-wrap"><div class="post-toc"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E8%AE%BA%E6%96%87%E7%AC%94%E8%AE%B0%EF%BC%9APosition-Supervised-Classi%EF%AC%81ers-Answer-the-Wrong-Questions-for-OOD-Detection"><span class="nav-number">1.</span> <span class="nav-text">论文笔记：Position: Supervised Classiﬁers Answer the Wrong Questions for OOD Detection</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86"><span class="nav-number">1.1.</span> <span class="nav-text">前置知识</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#Position-Paper"><span class="nav-number">1.1.0.1.</span> <span class="nav-text">Position Paper</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#OOD%E6%A3%80%E6%B5%8B"><span class="nav-number">1.1.0.2.</span> <span class="nav-text">OOD检测</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%9B%91%E7%9D%A3%E5%BC%8F%E6%A3%80%E6%B5%8B%E6%96%B9%E6%B3%95"><span class="nav-number">1.1.0.3.</span> <span class="nav-text">监督式检测方法</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9F%BA%E4%BA%8E%E7%89%B9%E5%BE%81%E7%9A%84%E6%96%B9%E6%B3%95"><span class="nav-number">1.1.0.3.1.</span> <span class="nav-text">基于特征的方法</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9F%BA%E4%BA%8ELogits%E7%9A%84%E6%96%B9%E6%B3%95"><span class="nav-number">1.1.0.3.2.</span> <span class="nav-text">基于Logits的方法</span></a></li></ol></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9"><span class="nav-number">1.2.</span> <span class="nav-text">论点</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9%E4%B8%80%EF%BC%9A%E7%9B%91%E7%9D%A3%E5%BC%8F%E6%A3%80%E6%B5%8B%E6%96%B9%E6%B3%95%E4%B8%AD%EF%BC%8C%E5%9F%BA%E4%BA%8E%E7%89%B9%E5%BE%81%E7%9A%84%E6%96%B9%E6%B3%95%E5%AD%98%E5%9C%A8%E6%A0%B9%E6%9C%AC%E6%80%A7%E7%9A%84%E5%A4%B1%E6%95%88"><span class="nav-number">1.2.0.1.</span> <span class="nav-text">论点一：监督式检测方法中，基于特征的方法存在根本性的失效</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%AD%A6%E5%88%B0%E7%9A%84%E7%89%B9%E5%BE%81%E4%B8%8D%E8%83%BD%E5%85%85%E5%88%86%E5%8C%BA%E5%88%86-OOD%EF%BC%88%E5%88%86%E5%B8%83%E5%A4%96%EF%BC%89%E5%92%8C-ID%EF%BC%88%E5%88%86%E5%B8%83%E5%86%85%EF%BC%89%E8%BE%93%E5%85%A5"><span class="nav-number">1.2.0.1.1.</span> <span class="nav-text">学到的特征不能充分区分 OOD（分布外）和 ID（分布内）输入</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E6%9C%80%E4%BC%98%E8%B7%9D%E7%A6%BB%E5%BA%A6%E9%87%8F%E5%8F%96%E5%86%B3%E4%BA%8EOOD%E6%95%B0%E6%8D%AE%E3%80%82"><span class="nav-number">1.2.0.1.2.</span> <span class="nav-text">最优距离度量取决于OOD数据。</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9%E4%BA%8C%EF%BC%9A%E5%9F%BA%E4%BA%8ELogits%E7%9A%84%E6%96%B9%E6%B3%95%E4%B9%9F%E5%A4%B1%E6%95%88"><span class="nav-number">1.2.0.2.</span> <span class="nav-text">论点二：基于Logits的方法也失效</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9C%A8-OOD-%E5%92%8C-ID-%E7%89%B9%E5%BE%81%E9%87%8D%E5%8F%A0%E7%9A%84%E5%9C%BA%E6%99%AF%E4%B8%8B%EF%BC%8C%E5%9F%BA%E4%BA%8E-Logit-%E7%9A%84%E6%96%B9%E6%B3%95%E5%90%8C%E6%A0%B7%E4%BC%9A%E5%9B%A0%E6%97%A0%E6%B3%95%E6%A3%80%E6%B5%8B%E5%88%B0-OOD-%E8%BE%93%E5%85%A5%E8%80%8C%E5%A4%B1%E6%95%88"><span class="nav-number">1.2.0.2.1.</span> <span class="nav-text">在 OOD 和 ID 特征重叠的场景下，基于 Logit 的方法同样会因无法检测到 OOD 输入而失效</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%9F%BA%E4%BA%8E-Logit-%E7%9A%84%E6%96%B9%E6%B3%95%E5%87%AD%E7%BB%8F%E9%AA%8C%E5%81%87%E8%AE%BE%E8%BE%83%E9%AB%98%E7%9A%84%E6%A0%87%E7%AD%BE%E4%B8%8D%E7%A1%AE%E5%AE%9A%E6%80%A7%E7%AD%89%E5%90%8C%E4%BA%8E%E8%BE%83%E9%AB%98%E7%9A%84-OOD-%E4%B8%8D%E7%A1%AE%E5%AE%9A%E6%80%A7%EF%BC%8C%E4%BD%86%E8%BF%99%E4%B8%A4%E8%80%85%E6%9C%AC%E8%B4%A8%E4%B8%8A%E6%98%AF%E4%B8%8D%E5%90%8C%E7%9A%84%E9%87%8F%E3%80%82"><span class="nav-number">1.2.0.2.2.</span> <span class="nav-text">基于 Logit 的方法凭经验假设较高的标签不确定性等同于较高的 OOD 不确定性，但这两者本质上是不同的量。</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AE%BA%E7%82%B9x%EF%BC%9A%E6%97%A0%E7%9B%91%E7%9D%A3%E6%96%B9%E6%B3%95%EF%BC%8C%E5%A6%82%E7%94%9F%E6%88%90%E6%A8%A1%E5%9E%8B%E6%88%96%E5%AF%86%E5%BA%A6%E4%BC%B0%E8%AE%A1%EF%BC%8C%E4%B9%9F%E5%AD%98%E5%9C%A8%E6%A0%B9%E6%9C%AC%E6%80%A7%E7%9A%84%E5%B1%80%E9%99%90%E6%80%A7"><span class="nav-number">1.2.0.3.</span> <span class="nav-text">论点x：无监督方法，如生成模型或密度估计，也存在根本性的局限性</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E6%9B%B4%E5%A5%BD%E7%9A%84%E7%94%9F%E6%88%90%E6%A8%A1%E5%9E%8B%E5%B9%B6%E4%B8%8D%E6%80%BB%E6%98%AF%E6%9B%B4%E5%A5%BD%E7%9A%84OOD%E6%A3%80%E6%B5%8B%E5%99%A8%E3%80%82"><span class="nav-number">1.2.0.3.1.</span> <span class="nav-text">更好的生成模型并不总是更好的OOD检测器。</span></a></li></ol></li></ol></li></ol></li></ol></li></ol></div></div>
+        </nav>
+      </aside>
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Pocon</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+    
+  <script src="/lib/anime.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+    
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+<script>
+const mermaidBlocks = document.querySelectorAll('pre.mermaid');
+if (mermaidBlocks.length) {
+  mermaidBlocks.forEach(block => {
+    block.querySelectorAll('.post-code-copy').forEach(button => button.remove());
+  });
+
+  NexT.utils.getScript('//cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js', () => {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme    : 'forest',
+      logLevel : 3,
+      flowchart: { curve     : 'linear' },
+      gantt    : { axisFormat: '%m/%d/%Y' },
+      sequence : { actorMargin: 50 }
+    });
+    if (mermaid.run) {
+      mermaid.run({ querySelector: 'pre.mermaid' });
+    } else {
+      mermaid.init(undefined, mermaidBlocks);
+    }
+  }, window.mermaid);
+}
+</script>
+
+
+  
+  
+
+  
+      
+
+<script>
+  if (typeof MathJax === 'undefined') {
+    window.MathJax = {
+      loader: {
+          load: ['[tex]/mhchem'],
+        source: {
+          '[tex]/amsCd': '[tex]/amscd',
+          '[tex]/AMScd': '[tex]/amscd'
+        }
+      },
+      tex: {
+        inlineMath: {'[+]': [['$', '$']]},
+          packages: {'[+]': ['mhchem']},
+        tags: 'ams'
+      },
+      options: {
+        renderActions: {
+          findScript: [10, doc => {
+            document.querySelectorAll('script[type^="math/tex"]').forEach(node => {
+              const display = !!node.type.match(/; *mode=display/);
+              const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display);
+              const text = document.createTextNode('');
+              node.parentNode.replaceChild(text, node);
+              math.start = {node: text, delim: '', n: 0};
+              math.end = {node: text, delim: '', n: 0};
+              doc.math.push(math);
+            });
+          }, '', false],
+          insertedScript: [200, () => {
+            document.querySelectorAll('mjx-container').forEach(node => {
+              let target = node.parentNode;
+              if (target.nodeName.toLowerCase() === 'li') {
+                target.parentNode.classList.add('has-jax');
+              }
+            });
+          }, '', false]
+        }
+      }
+    };
+    (function () {
+      var script = document.createElement('script');
+      script.src = '//cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+      script.defer = true;
+      document.head.appendChild(script);
+    })();
+  } else {
+    MathJax.startup.document.state(0);
+    MathJax.texReset();
+    MathJax.typeset();
+  }
+</script>
+
+    
+
+  
+
+  <script defer src="/js/site-scroll.js"></script>
+</body>
+</html>
